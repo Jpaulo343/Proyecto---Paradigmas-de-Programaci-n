@@ -9,7 +9,7 @@ import java.util.Map;
 //   { ... }      -> Map<String, Object>
 //   [ ... ]      -> List<Object>
 //   "texto"      -> String
-//   123          -> Long
+//   123 / 12.3   -> Long / Double
 //   true / false -> Boolean
 //   null         -> null
 // Recorre el texto carácter por carácter con un índice (pos).
@@ -117,26 +117,85 @@ public class ParserJson {
                 return sb.toString(); // comilla de cierre
             }
             if (c == '\\') {
-                c = texto.charAt(pos++);
-                if (c == 'n') {
-                    c = '\n';
+                if (pos >= texto.length()) {
+                    throw error("Secuencia de escape sin terminar");
                 }
+                char esc = texto.charAt(pos++);
+                switch (esc) {
+                    case '"':  sb.append('"'); break;
+                    case '\\': sb.append('\\'); break;
+                    case '/':  sb.append('/'); break;
+                    case 'b':  sb.append('\b'); break;
+                    case 'f':  sb.append('\f'); break;
+                    case 'n':  sb.append('\n'); break;
+                    case 'r':  sb.append('\r'); break;
+                    case 't':  sb.append('\t'); break;
+                    case 'u':
+                        if (pos + 4 > texto.length()) {
+                            throw error("Escape unicode incompleto");
+                        }
+                        String hex = texto.substring(pos, pos + 4);
+                        try {
+                            sb.append((char) Integer.parseInt(hex, 16));
+                        } catch (NumberFormatException e) {
+                            throw error("Escape unicode inválido '\\u" + hex + "'");
+                        }
+                        pos += 4;
+                        break;
+                    default:
+                        throw error("Secuencia de escape no válida '\\" + esc + "'");
+                }
+            } else {
+                sb.append(c);
             }
-            sb.append(c);
         }
         throw error("Texto sin cerrar");
     }
 
-    // Lee un número entero
-    private Long leerNumero() {
+    // Lee un número
+    private Number leerNumero() {
         int inicio = pos;
         if (siguienteEs('-')) {
             pos++;
         }
+        int inicioDigitos = pos;
         while (pos < texto.length() && Character.isDigit(texto.charAt(pos))) {
             pos++;
         }
-        return Long.parseLong(texto.substring(inicio, pos));
+        if (pos == inicioDigitos) {
+            throw error("Número inválido");
+        }
+        boolean esDecimal = false;
+        if (siguienteEs('.')) {
+            esDecimal = true;
+            pos++;
+            int inicioFrac = pos;
+            while (pos < texto.length() && Character.isDigit(texto.charAt(pos))) {
+                pos++;
+            }
+            if (pos == inicioFrac) {
+                throw error("Se esperaban dígitos después del punto decimal");
+            }
+        }
+        if (siguienteEs('e') || siguienteEs('E')) {
+            esDecimal = true;
+            pos++;
+            if (siguienteEs('+') || siguienteEs('-')) {
+                pos++;
+            }
+            int inicioExp = pos;
+            while (pos < texto.length() && Character.isDigit(texto.charAt(pos))) {
+                pos++;
+            }
+            if (pos == inicioExp) {
+                throw error("Exponente numérico inválido");
+            }
+        }
+        String numTexto = texto.substring(inicio, pos);
+        if (esDecimal) {
+            return Double.parseDouble(numTexto);
+        }
+        return Long.parseLong(numTexto);
     }
 
     // Salta espacios en blanco hasta encontrar un carácter no blanco

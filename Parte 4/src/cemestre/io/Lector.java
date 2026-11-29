@@ -26,11 +26,14 @@ public class Lector {
      * @throws IOException Si el archivo no existe o no se puede leer.
      */
     public String cargarJson() throws IOException {
+        if (this.rutaArchivo == null || this.rutaArchivo.trim().isEmpty()) {
+            throw new IOException("La ruta del archivo JSON no puede estar vacía.");
+        }
         Path path = Paths.get(this.rutaArchivo);
-        if (!Files.exists(path)) {
+        if (!Files.exists(path) || Files.isDirectory(path)) {
             throw new IOException("No se encontró el archivo JSON en la ruta: " + path.toAbsolutePath());
         }
-        return Files.readString(path, StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
     /**
