@@ -66,3 +66,7 @@ cmake-build-*/
 *.dep
 *.bak
 *~
+
+# Archivos compilados de Java
+*.class
+Parte 4/out/

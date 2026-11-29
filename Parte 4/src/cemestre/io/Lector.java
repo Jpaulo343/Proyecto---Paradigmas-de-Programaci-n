@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Map;
 
 /**
  * Clase encargada de la lectura de los archivos JSON provenientes
@@ -30,6 +31,27 @@ public class Lector {
             throw new IOException("No se encontró el archivo JSON en la ruta: " + path.toAbsolutePath());
         }
         return Files.readString(path, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Lee el archivo y lo convierte con ParserJson.
+     * Las salidas de Prolog y el catálogo de C tienen un objeto como raíz.
+     *
+     * @return El objeto raíz del JSON como Map (llave -> valor).
+     * @throws IOException Si el archivo no existe, no se puede leer o su raíz no es un objeto.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> cargarDatos() throws IOException {
+        Object raiz;
+        try {
+            raiz = new ParserJson(cargarJson()).parsear(); // texto -> Map/List/String/Long/Boolean
+        } catch (IllegalArgumentException e) {
+            throw new IOException("JSON inválido en " + rutaArchivo + ": " + e.getMessage());
+        }
+        if (!(raiz instanceof Map)) { // la raíz debe ser { ... }, no [ ... ]
+            throw new IOException("Se esperaba un objeto JSON en la raíz de " + rutaArchivo);
+        }
+        return (Map<String, Object>) raiz;
     }
 
     public String getRutaArchivo() {
