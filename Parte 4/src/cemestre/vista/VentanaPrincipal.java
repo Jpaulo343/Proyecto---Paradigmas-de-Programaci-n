@@ -39,7 +39,6 @@ import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
 
 // Ventana principal del programa
 public class VentanaPrincipal extends JFrame {
@@ -64,7 +63,7 @@ public class VentanaPrincipal extends JFrame {
     // Panel derecho intercambiable entre Horario y Detalle
     private final CardLayout vistasDerecha = new CardLayout();
     private final JPanel panelVistas = new JPanel(vistasDerecha);
-    private final JLabel avisoHorario = new JLabel("Seleccione una combinación para ver su horario", SwingConstants.CENTER);
+    private final PanelHorario panelHorario = new PanelHorario();
 
     public VentanaPrincipal() {
         super("CEmestre - Constructor de horarios");
@@ -139,11 +138,6 @@ public class VentanaPrincipal extends JFrame {
         barraVistas.add(botonHorario);
         barraVistas.add(botonDetalle);
 
-        // Vista temporal de horario (se reemplazará por el componente visual de cuadrícula)
-        JPanel panelHorario = new JPanel(new BorderLayout());
-        panelHorario.setBackground(Color.WHITE);
-        panelHorario.add(avisoHorario, BorderLayout.CENTER);
-
         // Vista de detalle en texto
         detalle.setEditable(false);
         detalle.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
@@ -215,11 +209,7 @@ public class VentanaPrincipal extends JFrame {
     // Actualiza tanto la vista de horario como la vista de detalle al cambiar de combinación
     private void mostrarSeleccion(Combinacion c) {
         mostrarDetalle(c);
-        if (c == null) {
-            avisoHorario.setText("Seleccione una combinación para ver su horario");
-        } else {
-            avisoHorario.setText("Horario visual de Combinación — pendiente");
-        }
+        panelHorario.setCombinacion(c);
     }
 
     // Escribe en el panel derecho los cursos y horarios de la combinación elegida
