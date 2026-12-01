@@ -44,7 +44,26 @@ import javax.swing.ListSelectionModel;
 public class VentanaPrincipal extends JFrame {
 
     // Carpeta donde Prolog deja sus resultados
-    private static final String CARPETA_PROLOG = "../Parte 3/data/";
+    private static final String CARPETA_PROLOG = buscarCarpetaProlog();
+
+    // Busca "Parte 3/data" a partir de donde está el .jar
+    private static String buscarCarpetaProlog() {
+        List<File> candidatas = new ArrayList<>();
+        try {
+            File jar = new File(VentanaPrincipal.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File carpetaJar = jar.isFile() ? jar.getParentFile() : jar;
+            candidatas.add(new File(carpetaJar.getParentFile(), "Parte 3/data"));
+        } catch (Exception e) {
+            // si no se puede saber dónde está el jar, se usa solo la carpeta actual
+        }
+        candidatas.add(new File("../Parte 3/data"));
+        for (File carpeta : candidatas) {
+            if (carpeta.isDirectory()) {
+                return carpeta.getPath() + File.separator;
+            }
+        }
+        return "../Parte 3/data/";
+    }
 
     // Nombres de las dos vistas del panel derecho (CardLayout)
     private static final String VISTA_HORARIO = "HORARIO";
