@@ -13,6 +13,7 @@ import cemestre.orden.OrdenPorDias;
 import cemestre.orden.OrdenPorHoraInicio;
 import cemestre.orden.OrdenPorHuecos;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -22,6 +23,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -35,13 +37,19 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 
 // Ventana principal del programa
 public class VentanaPrincipal extends JFrame {
 
     // Carpeta donde Prolog deja sus resultados
     private static final String CARPETA_PROLOG = "../Parte 3/data/";
+
+    // Nombres de las dos vistas del panel derecho (CardLayout)
+    private static final String VISTA_HORARIO = "HORARIO";
+    private static final String VISTA_DETALLE = "DETALLE";
 
     // Todas las combinaciones del archivo cargado, en el orden en que vienen
     private List<Combinacion> combinaciones = new ArrayList<>();
@@ -52,6 +60,11 @@ public class VentanaPrincipal extends JFrame {
     private final JComboBox<CriterioOrden> selectorCriterio = new JComboBox<>();
     private final JLabel resumen = new JLabel("Cargue un archivo de Prolog");
     private final JTextArea detalle = new JTextArea();
+
+    // Panel derecho intercambiable entre Horario y Detalle
+    private final CardLayout vistasDerecha = new CardLayout();
+    private final JPanel panelVistas = new JPanel(vistasDerecha);
+    private final JLabel avisoHorario = new JLabel("Seleccione una combinación para ver su horario", SwingConstants.CENTER);
 
     public VentanaPrincipal() {
         super("CEmestre - Constructor de horarios");
@@ -95,20 +108,54 @@ public class VentanaPrincipal extends JFrame {
         return barra;
     }
 
-    // Lista a la izquierda y detalle a la derecha, separados por una barra que se puede mover
+    // Lista a la izquierda y vistas (Horario / Detalle) a la derecha, separados por una barra que se puede mover
     private JSplitPane crearPanelCentral() {
         lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); // solo se elige una combinación a la vez
         lista.setCellRenderer(new RenderCombinacion());
-        // Cuando se elige una combinación se muestra su detalle
-        lista.addListSelectionListener(e -> mostrarDetalle(lista.getSelectedValue()));
+        // Cuando se elige una combinación se actualizan tanto el horario como el detalle
+        lista.addListSelectionListener(e -> mostrarSeleccion(lista.getSelectedValue()));
 
+        JSplitPane panel = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+                new JScrollPane(lista), crearPanelDerecho());
+        panel.setDividerLocation(500);
+        return panel;
+    }
+
+    // Panel derecho con los botones Horario / Detalle arriba y las dos vistas debajo
+    private JPanel crearPanelDerecho() {
+        JPanel barraVistas = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JToggleButton botonHorario = new JToggleButton("Horario");
+        JToggleButton botonDetalle = new JToggleButton("Detalle");
+
+        // ButtonGroup garantiza que solo uno de los dos botones esté activo a la vez
+        ButtonGroup grupoVistas = new ButtonGroup();
+        grupoVistas.add(botonHorario);
+        grupoVistas.add(botonDetalle);
+        botonHorario.setSelected(true);
+
+        botonHorario.addActionListener(e -> vistasDerecha.show(panelVistas, VISTA_HORARIO));
+        botonDetalle.addActionListener(e -> vistasDerecha.show(panelVistas, VISTA_DETALLE));
+
+        barraVistas.add(botonHorario);
+        barraVistas.add(botonDetalle);
+
+        // Vista temporal de horario (se reemplazará por el componente visual de cuadrícula)
+        JPanel panelHorario = new JPanel(new BorderLayout());
+        panelHorario.setBackground(Color.WHITE);
+        panelHorario.add(avisoHorario, BorderLayout.CENTER);
+
+        // Vista de detalle en texto
         detalle.setEditable(false);
         detalle.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
 
-        JSplitPane panel = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                new JScrollPane(lista), new JScrollPane(detalle));
-        panel.setDividerLocation(500);
-        return panel;
+        panelVistas.add(panelHorario, VISTA_HORARIO);
+        panelVistas.add(new JScrollPane(detalle), VISTA_DETALLE);
+        vistasDerecha.show(panelVistas, VISTA_HORARIO);
+
+        JPanel derecho = new JPanel(new BorderLayout());
+        derecho.add(barraVistas, BorderLayout.NORTH);
+        derecho.add(panelVistas, BorderLayout.CENTER);
+        return derecho;
     }
 
     // Abre una ventana para buscar un archivo JSON en la computadora
@@ -163,6 +210,16 @@ public class VentanaPrincipal extends JFrame {
         int rechazadas = combinaciones.size() - validas;
         resumen.setText(new File(ruta).getName() + "  |  " + combinaciones.size() + " combinaciones, "
                 + validas + " válidas, " + rechazadas + " rechazadas");
+    }
+
+    // Actualiza tanto la vista de horario como la vista de detalle al cambiar de combinación
+    private void mostrarSeleccion(Combinacion c) {
+        mostrarDetalle(c);
+        if (c == null) {
+            avisoHorario.setText("Seleccione una combinación para ver su horario");
+        } else {
+            avisoHorario.setText("Horario visual de Combinación — pendiente");
+        }
     }
 
     // Escribe en el panel derecho los cursos y horarios de la combinación elegida
