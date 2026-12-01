@@ -20,4 +20,9 @@ public class OrdenPorCreditos implements CriterioOrden {
                 .comparingInt(Combinacion::getCreditosTotales).reversed()
                 .thenComparingInt(Combinacion::getId);
     }
+
+    @Override
+    public String toString() {
+        return getNombre();
+    }
 }

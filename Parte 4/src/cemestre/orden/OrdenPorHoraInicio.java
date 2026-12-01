@@ -35,4 +35,9 @@ public class OrdenPorHoraInicio implements CriterioOrden {
         }
         return (double) suma / bloques.size();
     }
+
+    @Override
+    public String toString() {
+        return getNombre();
+    }
 }

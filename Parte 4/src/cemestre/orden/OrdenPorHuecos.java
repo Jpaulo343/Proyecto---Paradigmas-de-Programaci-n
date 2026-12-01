@@ -10,7 +10,7 @@ import java.util.Map;
 
 // Criterio: menos huecos entre clases (de menor a mayor).
 // Un "hueco" es el tiempo libre entre dos bloques del mismo día
-// (fin del bloque anterior es el inicio del siguiente).
+// (fin de un bloque y el inicio del siguiente).
 // Se suman los minutos de hueco de todos los días para obtener el total.
 public class OrdenPorHuecos implements CriterioOrden {
 
@@ -41,11 +41,17 @@ public class OrdenPorHuecos implements CriterioOrden {
             // Acumula el tiempo entre el fin de un bloque y el inicio del siguiente
             for (int i = 1; i < bloques.size(); i++) {
                 int gap = bloques.get(i).getInicioMinutos() - bloques.get(i - 1).getFinMinutos();
-                if (gap > 0) {
+                if (gap > 10) { // 10 minutos o menos es el receso normal entre lecciones, no es hueco
                     totalHueco += gap;
                 }
             }
         }
         return totalHueco;
+    }
+
+    // Se devuelve el nombre del criterio para mostrarlo en la interfaz
+    @Override
+    public String toString() {
+        return getNombre();
     }
 }

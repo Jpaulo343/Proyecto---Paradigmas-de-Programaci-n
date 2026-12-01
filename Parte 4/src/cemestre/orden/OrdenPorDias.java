@@ -30,4 +30,9 @@ public class OrdenPorDias implements CriterioOrden {
         }
         return dias.size();
     }
+
+    @Override
+    public String toString() {
+        return getNombre();
+    }
 }
